@@ -1,10 +1,10 @@
-"""Extract vocabulary groups (headwords + question/answer pairs) from 'Stage 3 student.pdf'.
+"""Extract vocabulary groups (headwords + question/answer pairs) from the 'Stage N student.pdf' books.
 
 Layout of the vocabulary pages: bold, centred headwords; questions right-aligned in the
 left column (ending at x~292); answers in the right column (from x~303); 'or:' starts an
 alternative answer.
 
-Usage: python3 tools/parse_pdf.py "Stage 3 student.pdf" out.json
+Usage: python3 tools/parse_pdf.py "Stage 3 student.pdf" out.json [stage]
 """
 import json
 import re
@@ -12,7 +12,13 @@ import sys
 
 import pdfplumber
 
-SPLIT = 298  # x coordinate between question and answer columns
+# Page layout of each book: x between question and answer columns, x where answers start,
+# centre of the headwords, vocabulary page range (0-based, end exclusive) and printed page offset.
+LAYOUTS = {
+    "3": {"split": 298, "ans_x": 303, "centre": 297, "pages": (2, 91), "offset": 117},
+    "4": {"split": 303, "ans_x": 309, "centre": 303, "pages": (1, 99), "offset": 214},
+}
+L = LAYOUTS["3"]
 
 
 def is_bold(w):
@@ -73,14 +79,19 @@ def heading_kind(line):
     if not all(w["bold_all"] for w in line):
         return None
     centre = (x0 + x1) / 2
-    if abs(centre - 297) > 25:
+    if abs(centre - L["centre"]) > 28:
         return None  # e.g. a bold teacher prompt right-aligned in the question column
-    if 301 <= x0 <= 305:
+    if L["ans_x"] - 2 <= x0 <= L["ans_x"] + 2:
         return None  # bold text inside the answer column
     return "head"
 
 
-def parse(path, first_page=2, last_page=91):
+def parse(path, stage="3"):
+    global L
+    L = LAYOUTS[stage]
+    first_page, last_page = L["pages"]
+    off = L["offset"]
+    SPLIT = L["split"]
     pdf = pdfplumber.open(path)
     groups = []
     group = None
@@ -104,7 +115,7 @@ def parse(path, first_page=2, last_page=91):
             if kind == "head":
                 close_pair()
                 if group is None or group["qa"] or group["notes"]:
-                    group = {"words": [], "qa": [], "notes": [], "tables": [], "page": pn + 117}
+                    group = {"words": [], "qa": [], "notes": [], "tables": [], "page": pn + off}
                     groups.append(group)
                 group["words"].append(clean(text(line)))
                 continue
@@ -126,11 +137,11 @@ def parse(path, first_page=2, last_page=91):
                         pair["a"][-1] += " " + rt
                         rt = ""
                     close_pair()
-                    pair = {"q": "", "a": [""], "page": pn + 117}
+                    pair = {"q": "", "a": [""], "page": pn + off}
                 pair["q"] += " " + lt
             if rt:
                 if pair is None:
-                    pair = {"q": "", "a": [""], "page": pn + 117}
+                    pair = {"q": "", "a": [""], "page": pn + off}
                 parts = re.split(r"(?:^|\s)or:\s*", rt)
                 for i, part in enumerate(parts):
                     if i > 0:
@@ -150,7 +161,7 @@ def parse(path, first_page=2, last_page=91):
 
 
 if __name__ == "__main__":
-    data = parse(sys.argv[1])
+    data = parse(sys.argv[1], sys.argv[3] if len(sys.argv) > 3 else "3")
     with open(sys.argv[2], "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=1)
     print(len(data), "groups,", sum(len(g["qa"]) for g in data), "pairs,",

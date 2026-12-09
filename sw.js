@@ -1,7 +1,8 @@
 /* Offline atbalsts. Mainot failus, palielini VERSION, lai iPhone ielādētu jauno versiju. */
-const VERSION = "stage3-v5";
+const VERSION = "stage3-v6";
 const FILES = [
-  "./", "index.html", "css/style.css", "js/match.js", "js/app.js", "data/vocabulary.js",
+  "./", "index.html", "css/style.css", "js/match.js", "js/exam.js", "js/app.js",
+  "data/stage3.js", "data/stage4.js", "data/exam3.js",
   "manifest.webmanifest", "icons/icon.svg", "icons/apple-touch-icon.png",
   "icons/icon-192.png", "icons/icon-512.png"
 ];

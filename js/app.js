@@ -1,12 +1,15 @@
-/* Stage 3 English – mācību platforma (vārdu apguve) */
+/* English – mācību platforma (Stage 3, Stage 4, …) */
 (function () {
   "use strict";
 
-  const DATA = window.VOCABULARY || { groups: [] };
+  // Stages shown in the menu. Data for a stage comes from data/stageN.js (window.STAGES[N]).
+  const STAGE_LIST = [
+    { id: "3", title: "Stage 3", sub: "3. līmenis" },
+    { id: "4", title: "Stage 4", sub: "4. līmenis" },
+    { id: "5", title: "Stage 5", sub: "5. līmenis", dev: true },
+  ];
   // A "group" is one entry of the material: one or more headwords + their questions and answers.
-  const WORDS = (DATA.groups || []).filter((g) => g && g.words && g.words.length && g.qa && g.qa.length);
-  WORDS.forEach((g) => { g.word = g.words.map((w) => w.word).join(" · "); });
-  const STORE_KEY = "stage3.vocab.v3";
+  let STAGE = null, WORDS = [], STORE_KEY = "", ACT_KEY = "";
   const SETTINGS_KEY = "stage3.settings.v2";
   const app = document.getElementById("app");
   const titleEl = document.getElementById("title");
@@ -21,12 +24,30 @@
     try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* ignore */ }
   }
   // stats[itemKey] = { c: correct, w: wrong, last: true|false }
-  let stats = load(STORE_KEY, {});
+  let stats = {};
   let settings = Object.assign({ dir: "qa" }, load(SETTINGS_KEY, {}));
 
   /* ---------- daily activity (time, answers, learned words) ---------- */
-  const ACT_KEY = "stage3.activity.v1";
-  let activity = Object.assign({ days: {}, learned: {} }, load(ACT_KEY, {}));
+  let activity = { days: {}, learned: {} };
+
+  // Switch to a stage: its words, its progress and its statistics (each stage is stored separately;
+  // the Stage 3 keys are the same as before, so earlier progress is kept).
+  function setStage(id) {
+    if (STAGE === id) return true;
+    const data = (window.STAGES || {})[id];
+    if (!data) return false;
+    STAGE = id;
+    WORDS = (data.groups || []).filter((g) => g && g.words && g.words.length && g.qa && g.qa.length);
+    WORDS.forEach((g) => { g.word = g.words.map((w) => w.word).join(" · "); });
+    STORE_KEY = `stage${id}.vocab.v3`;
+    ACT_KEY = `stage${id}.activity.v1`;
+    stats = load(STORE_KEY, {});
+    activity = Object.assign({ days: {}, learned: {} }, load(ACT_KEY, {}));
+    settings.stage = id; save(SETTINGS_KEY, settings);
+    session = null; sp = null; searchText = ""; spSearch = "";
+    return true;
+  }
+  const stageTitle = () => (STAGE_LIST.find((x) => x.id === STAGE) || {}).title || "";
   const pad = (n) => String(n).padStart(2, "0");
   const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const today = () => dayKey(new Date());
@@ -44,7 +65,7 @@
     const now = Date.now();
     const dt = now - lastTick;
     lastTick = now;
-    if (document.visibilityState === "visible" && now - lastInput < 90000 && dt > 0 && dt < 30000) {
+    if (STAGE && document.visibilityState === "visible" && now - lastInput < 90000 && dt > 0 && dt < 30000) {
       dayRec().ms += dt;
       saveActivity();
     }
@@ -65,6 +86,7 @@
     dictation: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>',
     tasks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
     mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+    exam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>',
     stats: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
     chev: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>',
     speak: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>'
@@ -144,14 +166,44 @@
 
   function setHeader(title, showBack) { titleEl.textContent = title; backBtn.hidden = !showBack; }
 
+  function viewMenu() {
+    setHeader("English", false);
+    app.innerHTML = `
+      <p class="lead">Izvēlies līmeni.</p>
+      <div class="tiles">
+        ${STAGE_LIST.map((st) => {
+          const data = (window.STAGES || {})[st.id];
+          const sub = st.dev || !data ? "Izstrādes stadijā" : `${st.sub} · ${data.groups.reduce((n, g) => n + g.words.length, 0)} vārdi`;
+          return `<button class="tile stage-tile" data-go="#/stage/${st.id}">
+            <span class="ico stage-num">${esc(st.id)}</span>
+            <span><strong>${esc(st.title)}</strong><span class="sub">${esc(sub)}</span></span>
+            ${st.dev || !data ? `<span class="badge">Drīzumā</span>` : `<span class="chev">${ICONS.chev}</span>`}
+          </button>`;
+        }).join("")}
+      </div>`;
+  }
+
+  function viewDev(id) {
+    const st = STAGE_LIST.find((x) => x.id === id) || { title: "Stage " + id };
+    setHeader(st.title, true);
+    app.innerHTML = `
+      <div class="card dev">
+        <p class="dev-ico">🛠️</p>
+        <h2>Izstrādes stadija</h2>
+        <p>${esc(st.title)} materiāli vēl tiek sagatavoti. Šī sadaļa būs pieejama drīzumā.</p>
+      </div>
+      <button class="btn secondary" data-go="#/">Atpakaļ uz līmeņiem</button>`;
+  }
+
   function viewHome() {
-    setHeader("Stage 3 English", false);
+    setHeader(stageTitle(), true);
+    const hasExam = window.Exam && window.Exam.has(STAGE);
     app.innerHTML = `
       <p class="lead">Izvēlies sadaļu. Skaidrojumi pie kļūdām tiek sniegti angļu valodā.</p>
       <div class="tiles">
         <button class="tile" data-go="#/vocab">
           <span class="ico">${ICONS.words}</span>
-          <span><strong>Vārdiņi</strong><span class="sub">Vocabulary · ${WORDS.length} vārdi · apgūti ${overall()}%</span></span>
+          <span><strong>Vārdiņi</strong><span class="sub">Vocabulary · ${WORDS.reduce((n, g) => n + g.words.length, 0)} vārdi · apgūti ${overall()}%</span></span>
           <span class="chev">${ICONS.chev}</span>
         </button>
         <button class="tile" data-go="#/speak">
@@ -163,6 +215,11 @@
           <span class="ico">${ICONS.stats}</span>
           <span><strong>Statistika</strong><span class="sub">Šodien: ${fmtTime(dayRec().ms)} · apgūti ${dayRec().words} vārdi</span></span>
           <span class="chev">${ICONS.chev}</span>
+        </button>
+        <button class="tile" ${hasExam ? `data-go="#/exam"` : "disabled"}>
+          <span class="ico">${ICONS.exam}</span>
+          <span><strong>Eksāmens</strong><span class="sub">${hasExam ? esc(window.Exam.subtitle(STAGE)) : "Exam"}</span></span>
+          ${hasExam ? `<span class="chev">${ICONS.chev}</span>` : `<span class="badge">Drīzumā</span>`}
         </button>
         <button class="tile" disabled>
           <span class="ico">${ICONS.dictation}</span>
@@ -249,7 +306,7 @@
     const words = g.words.map((w) => `
         <div class="headword">
           <p class="prompt prompt-word">${esc(w.word)}${speakBtn(w.word)}</p>
-          ${w.pos ? `<span class="pos">${esc(w.pos)}</span>` : ""}
+          ${w.ipa ? `<span class="ipa">${esc(w.ipa)}</span> ` : ""}${w.pos ? `<span class="pos">${esc(w.pos)}</span>` : ""}
           <p class="explanation">${esc(w.explanation || "")}</p>
           ${w.translation ? `<p class="lv">LV: ${esc(w.translation)}</p>` : ""}
         </div>`).join("");
@@ -798,7 +855,15 @@
     const h = location.hash || "#/";
     let m;
     if (!h.startsWith("#/speakq")) stopRecog();
-    if (h.startsWith("#/vocab")) viewVocab();
+    if (window.Exam) window.Exam.leave(h);
+    if ((m = h.match(/^#\/stage\/(\w+)/))) {
+      if (setStage(m[1])) location.replace("#/home"); else viewDev(m[1]);
+      return;
+    }
+    if (h === "#/" || h === "#" || h === "") { viewMenu(); window.scrollTo(0, 0); return; }
+    if (!STAGE && !(settings.stage && setStage(settings.stage))) { location.replace("#/"); return; }
+    if (h.startsWith("#/exam")) window.Exam.route(h, STAGE);
+    else if (h.startsWith("#/vocab")) viewVocab();
     else if ((m = h.match(/^#\/word\/(\d+)/))) viewWord(Number(m[1]));
     else if (h.startsWith("#/quiz")) viewQuiz();
     else if (h.startsWith("#/stats")) viewStats();
@@ -818,7 +883,9 @@
       const finished = !session || session.i >= session.queue.length;
       if (finished || confirm("Pārtraukt?")) { const back = session && session.back; session = null; location.hash = back || "#/vocab"; }
     } else if (h.startsWith("#/word")) location.hash = "#/vocab";
-    else location.hash = "#/";
+    else if (h.startsWith("#/exam")) window.Exam.back(h);
+    else if (h.startsWith("#/home") || h.startsWith("#/stage")) location.hash = "#/";
+    else location.hash = "#/home";
   });
   app.addEventListener("click", (e) => {
     const sp = e.target.closest("[data-speak]"); if (sp) { e.stopPropagation(); speak(sp.dataset.speak); return; }
@@ -831,6 +898,13 @@
     const n = "1234".indexOf(e.key) >= 0 ? Number(e.key) - 1 : "abcd".indexOf(e.key.toLowerCase());
     if (n >= 0) { const b = app.querySelector(`.opt[data-i="${n}"]`); if (b && !b.disabled) b.click(); }
   });
+
+  // Shared helpers for js/exam.js
+  window.App = {
+    app, esc, shuffle, speak, speakBtn, setHeader, load, save, dayRec, saveActivity, fmtTime,
+    stage: () => STAGE, stageTitle, words: () => WORDS,
+    recognizer: () => window.SpeechRecognition || window.webkitSpeechRecognition,
+  };
 
   if ("serviceWorker" in navigator && location.protocol === "https:") {
     navigator.serviceWorker.register("sw.js").catch(() => {});

@@ -1,6 +1,8 @@
 /* Automātiski ģenerēts no "Stage 3 student.pdf" ar tools/build_vocab.py.
- * Skaidrojumi un tulkojumi: tools/glossary.py. Nelabo šo failu ar roku – labo avotus un palaid skriptu vēlreiz. */
-window.VOCABULARY = {
+ * Skaidrojumi un tulkojumi: tools/glossary*.py. Nelabo šo failu ar roku – labo avotus un palaid skriptu vēlreiz. */
+window.STAGES = window.STAGES || {};
+window.STAGES["3"] = {
+ "stage": "3",
  "source": "Stage 3 student.pdf",
  "groups": [
   {
