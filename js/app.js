@@ -87,6 +87,7 @@
     tasks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
     mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
     exam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>',
+    grammar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 20h18L12 3z"/><path d="M7.6 11.5h8.8M5.3 16h13.4"/></svg>',
     stats: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
     chev: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>',
     speak: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>'
@@ -209,6 +210,11 @@
         <button class="tile" data-go="#/speak">
           <span class="ico">${ICONS.mic}</span>
           <span><strong>Runāšana</strong><span class="sub">Speaking · atbildi uz jautājumu balsī · ${overall("sp")}%</span></span>
+          <span class="chev">${ICONS.chev}</span>
+        </button>
+        <button class="tile" data-go="${window.Grammar ? window.Grammar.entry() : "#/grammar"}">
+          <span class="ico">${ICONS.grammar}</span>
+          <span><strong>Gramatika</strong><span class="sub">${window.Grammar ? esc(window.Grammar.subtitle()) : "Grammar"}</span></span>
           <span class="chev">${ICONS.chev}</span>
         </button>
         <button class="tile" data-go="#/stats">
@@ -863,6 +869,7 @@
     if (h === "#/" || h === "#" || h === "") { viewMenu(); window.scrollTo(0, 0); return; }
     if (!STAGE && !(settings.stage && setStage(settings.stage))) { location.replace("#/"); return; }
     if (h.startsWith("#/exam")) window.Exam.route(h, STAGE);
+    else if (h.startsWith("#/grammar")) window.Grammar.route(h);
     else if (h.startsWith("#/vocab")) viewVocab();
     else if ((m = h.match(/^#\/word\/(\d+)/))) viewWord(Number(m[1]));
     else if (h.startsWith("#/quiz")) viewQuiz();
@@ -884,6 +891,7 @@
       if (finished || confirm("Pārtraukt?")) { const back = session && session.back; session = null; location.hash = back || "#/vocab"; }
     } else if (h.startsWith("#/word")) location.hash = "#/vocab";
     else if (h.startsWith("#/exam")) window.Exam.back(h);
+    else if (h.startsWith("#/grammar")) window.Grammar.back(h);
     else if (h.startsWith("#/home") || h.startsWith("#/stage")) location.hash = "#/";
     else location.hash = "#/home";
   });

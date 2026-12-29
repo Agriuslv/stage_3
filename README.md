@@ -14,6 +14,7 @@ Sākuma ekrānā izvēlas līmeni: **Stage 3**, **Stage 4** vai **Stage 5** (Sta
 | **Runāšana** (Speaking) | ✅ | ✅ |
 | **Statistika** | ✅ | ✅ |
 | **Eksāmens** (Test) | ✅ | ⏳ |
+| **Gramatika** (Grammar) | ✅ | ✅ (kopīga) |
 | **Diktāti** (Dictations) | ⏳ Nākamais etaps |
 | **Uzdevumi** (Exercises) | ⏳ Nākamais etaps |
 
@@ -53,6 +54,15 @@ Veidots pēc skolotāja testa *stage3_test_students.docx* – 6 uzdevumi, kopā 
 | 6. What’s wrong? | 10 | Teikumā jāizlabo kļūda. |
 
 Var kārtot visu testu vai trenēt vienu uzdevumu. Pēc testa – punktu tabula un kļūdu pārskats ar skaidrojumiem angliski; rezultātu vēsture tiek saglabāta. Iesākto testu var turpināt vēlāk. Wordā nebija atbilžu, tāpēc atbilžu atslēga (`data/exam3.js`) sastādīta pēc grāmatas – to var labot.
+
+### Gramatika
+
+Kopīga visiem līmeņiem. Pirmā tēma – **AT, ON, IN** (prievārdi laikam un vietai):
+
+- Noteikumi ar piramīdu: **AT** – precīzs laiks / konkrēta vieta, **ON** – diena, datums / iela, stāvs, **IN** – mēnesis, gads, gadalaiks / pilsēta, valsts, kontinents. Katram noteikumam piemēri ar izrunu (🔊).
+- 37 teikumi, kuros jāizvēlas at, on vai in. Nepareizas atbildes gadījumā – skaidrojums angliski: pareizais teikums, noteikums un kāpēc izvēlētais prievārds neder. Teikums tiek uzdots vēlreiz, kļūdas paliek pogā “Atkārtot kļūdas”.
+
+Jaunas tēmas pievieno failā `data/grammar.js`.
 
 ### Statistika
 
